@@ -36,13 +36,15 @@
 | `D:/src/new_policy_test` | `MANUAL_MCP_PROJECT_ROOT` 的默认值。正式台账为 `strategy_catalog/strategies.sqlite3`，正式队列和证据在 `strategy_research_pipeline/runtime/queue.sqlite3` 与同级 `jobs/`，MCP 只读访问。 |
 | `D:/src/new_policy_test/strategy_research_pipeline/runtime/manual_mcp_tasks.sqlite3` 和 `D:/src/new_policy_test/strategy_research_pipeline/pilot_manual_runs/` | MCP 自己的任务数据库及沙盒工作、日志和回执。 |
 | `D:/src/etf`、`/home/wjc/src/quant-report-archive`、`D:/网页端研报目录` | 可按需读取的参考材料目录，与默认项目根一同受路径白名单和文件类型检查约束。 |
-| `/mnt/d/src/new_policy_test/strategy_research_pipeline/tushare_probe.py` 和 `D:/CodexTasks/FtShare/Invoke-FtShare.ps1` | Tushare 和 FtShare 的只读取数入口。 |
+| `/home/wjc/src/github/tushare-official-client/tushare_probe.py` 和 `D:/CodexTasks/FtShare/Invoke-FtShare.ps1` | Tushare 和 FtShare 的只读取数入口。 |
 | `/home/wjc/.local/bin/codex`、`/home/wjc/.local/share/codex-research-venv` 和 `/home/wjc/.codex/auth.json` | WSL 沙盒使用的 Codex CLI、Python 环境和本机授权文件。 |
 | `/mnt/d/CodexTasks/web-codex-test-deps` | 仅在沙盒请求运行 pytest 时挂载的只读测试依赖。 |
 
 WSL2 的正式流水线源码位于 `/home/wjc/src/quant-report-replay`。当前 MCP 的候选查询仍读取上表的 Windows 台账和队列。
 
 归档查阅可把 `/home/wjc/src/quant-report-archive/index.csv` 或具体版本的设计和结果文件传给 `target_paths` 或 `reference_paths`。旧的 D 盘成果库路径会映射到同一 WSL 目录。此映射仅用于只读材料，候选查询仍按上表读取原台账。
+
+Tushare 点查由 Ubuntu 登录环境启动客户端项目的独立解释器，参数通过位置参数传入。安装与回执校验说明见 `/home/wjc/src/github/tushare-official-client/README.md`。
 
 ## 本机验证命令
 

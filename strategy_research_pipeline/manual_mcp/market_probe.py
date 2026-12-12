@@ -118,8 +118,9 @@ def probe_tushare(plan,directory,to_wsl):
     fields = 'ts_code,trade_date,open,high,low,close,vol,amount'
     result = discrete_command([
         'C:/Windows/System32/wsl.exe','-d','Ubuntu-24.04','--cd',to_wsl(directory),'--exec',
-        '/home/wjc/.local/share/codex-research-venv/bin/python','-B',
-        '/mnt/d/src/new_policy_test/strategy_research_pipeline/tushare_probe.py','--api',api,
+        '/bin/bash', '-lc',
+        'exec /home/wjc/src/github/tushare-official-client/.venv/bin/python -I -B -m tushare_probe "$@"',
+        'tushare-probe', '--api', api,
         '--params',json.dumps(params),'--fields',fields,
         '--receipt','tushare.json','--compact',
     ],directory,40)
