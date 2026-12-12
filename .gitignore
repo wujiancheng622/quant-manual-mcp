@@ -1,0 +1,14 @@
+__pycache__/
+.pytest_cache/
+.venv*/
+*.py[cod]
+.env
+.env.*
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3-shm
+*.sqlite3-wal
+runtime/
+pilot_manual_runs/

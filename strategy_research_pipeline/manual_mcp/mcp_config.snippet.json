@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "quant-manual-research": {
+      "command": "D:\\CodexTasks\\quant-manual-mcp\\.venv-manual-mcp\\Scripts\\python.exe",
+      "args": [
+        "-E",
+        "-s",
+        "-B",
+        "-X",
+        "utf8",
+        "-m",
+        "manual_mcp.server"
+      ],
+      "cwd": "D:\\CodexTasks\\quant-manual-mcp\\strategy_research_pipeline",
+      "env": {
+        "MANUAL_MCP_PROJECT_ROOT": "D:\\src\\new_policy_test"
+      },
+      "enabledTools": [
+        "lookup_candidate",
+        "list_tasks",
+        "get_task",
+        "request_review",
+        "request_sandbox_experiment",
+        "cancel_task"
+      ]
+    }
+  }
+}
