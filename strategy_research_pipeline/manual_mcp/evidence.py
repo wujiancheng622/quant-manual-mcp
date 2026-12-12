@@ -164,10 +164,10 @@ def reference_files(root,omitted,label,cancelled=None, *, file_allowed=None):
             try:
                 if stat.S_ISDIR(entry.lstat().st_mode):
                     if depth<8:
-                        queue.append((checked(entry,directory=True),depth+1))
+                        queue.append((checked(entry,directory=True,archive_read=True),depth+1))
                     continue
                 if (file_allowed(entry) if file_allowed else entry.suffix.lower() in SUFFIXES):
-                    yield checked(entry)
+                    yield checked(entry,archive_read=True)
             except (OSError,ContractError):
                 omitted[f'{label}/{entry.relative_to(root).as_posix()}'] = '工件不可安全读取'
     if queue or visits>=MAX_REFERENCE_ENTRIES:
