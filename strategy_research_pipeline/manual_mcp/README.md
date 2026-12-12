@@ -20,12 +20,27 @@
 ## 安全边界与运行位置
 
 - 正式 `strategies.sqlite3` 和 `queue.sqlite3` 以 SQLite URI `mode=ro` 加 `query_only` 打开。任务写入独立的 `strategy_research_pipeline/runtime/manual_mcp_tasks.sqlite3`。升级会在自己的事务中保留 v1 任务记录。
-- 目标和参考只允许固定研究白名单 `D:/src/new_policy_test`、`D:/src/etf`、`D:/src/quant-report-archive`、`D:/src/quant-report-replay`、`D:/网页端研报目录`。阻断真实交易、QMT 终端、生产运行目录、凭据、邮件配置、软链接、目录联接、路径穿越。候选工件和父任务分别通过专用入口解析。
+- 目标和参考只允许固定研究白名单 `D:/src/new_policy_test`、`D:/src/etf`、`D:/src/quant-report-archive`、`D:/网页端研报目录`。阻断真实交易、QMT 终端、生产运行目录、凭据、邮件配置、软链接、目录联接、路径穿越。候选工件和父任务分别通过专用入口解析。
 - 各任务在 `pilot_manual_runs/<task_id>/` 存放工作、报告、命令、独立日志、PID 和退出回执。仅在父任务已结案且确认写入停止后，才从其工件制作 `input/parent/` 只读副本。
 - Windows 用本机 WMI 托管工作进程，脱离 stdio 客户端的进程树。关闭客户端后可续查同一编号。Runner 的正式队列和 `retest/reaudit/resume` 未接入此服务。
 - WSL 隔离不挂载宿主盘，不继承凭据环境。投影只读，复核工作目录只读，实验只写本任务 `work/`。Codex 工具命令使用禁网权限配置，启动前会实际探测投影读写、账户文件不可见及代理不可访问。CLI 推理经仅允许官方 HTTPS 目标的中转，模型看不到盘面端口。 [Codex 权限配置](https://learn.chatgpt.com/docs/permissions)
 - 取消和超时都向当前任务发停止信号。WSL 父进程只停止它自己启动的私有 PID 命名空间。Windows 与 WSL 共用任务截止时刻，过期派发不能再开始推理。若停止动作尚在收尾，`cancel_cleanup` 显示 `pending`，确认退出后变为 `confirmed`。
 - 人工任务默认并行接收 5 个活动任务，可用 `MANUAL_MCP_MAX_ACTIVE_TASKS` 在 1 到 10 之间调整。达到上限时返回 `manual_capacity_reached`，已有任务可以继续查询和取消。
+
+## 当前部署路径
+
+| 路径 | 用途 |
+| --- | --- |
+| `D:/CodexTasks/quant-manual-mcp/strategy_research_pipeline/manual_mcp` | Windows 上的 MCP 源码，由 Commander 导入，也可通过 stdio 启动。 |
+| `D:/CodexTasks/quant-manual-mcp/.venv-manual-mcp/Scripts/python.exe` | Windows MCP 专用解释器。 |
+| `D:/src/new_policy_test` | `MANUAL_MCP_PROJECT_ROOT` 的默认值。正式台账为 `strategy_catalog/strategies.sqlite3`，正式队列和证据在 `strategy_research_pipeline/runtime/queue.sqlite3` 与同级 `jobs/`，MCP 只读访问。 |
+| `D:/src/new_policy_test/strategy_research_pipeline/runtime/manual_mcp_tasks.sqlite3` 和 `D:/src/new_policy_test/strategy_research_pipeline/pilot_manual_runs/` | MCP 自己的任务数据库及沙盒工作、日志和回执。 |
+| `D:/src/etf`、`D:/src/quant-report-archive`、`D:/网页端研报目录` | 可按需读取的参考材料目录，与默认项目根一同受路径白名单和文件类型检查约束。 |
+| `/mnt/d/src/new_policy_test/strategy_research_pipeline/tushare_probe.py` 和 `D:/CodexTasks/FtShare/Invoke-FtShare.ps1` | Tushare 和 FtShare 的只读取数入口。 |
+| `/home/wjc/.local/bin/codex`、`/home/wjc/.local/share/codex-research-venv` 和 `/home/wjc/.codex/auth.json` | WSL 沙盒使用的 Codex CLI、Python 环境和本机授权文件。 |
+| `/mnt/d/CodexTasks/web-codex-test-deps` | 仅在沙盒请求运行 pytest 时挂载的只读测试依赖。 |
+
+WSL2 的正式流水线源码位于 `/home/wjc/src/quant-report-replay`。当前 MCP 的候选查询仍读取上表的 Windows 台账和队列。
 
 ## 本机验证命令
 

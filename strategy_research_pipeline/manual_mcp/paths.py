@@ -15,7 +15,7 @@ SECRET_NAME = re.compile(r'(?:^|[_.-])auth(?:entication|orization)?(?:$|[_.-])|s
 RESERVED = re.compile(r'(?i)^(con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)')
 REFERENCE_ROOTS = tuple(map(Path,(
     'D:/src/new_policy_test','D:/src/etf','D:/src/quant-report-archive',
-    'D:/src/quant-report-replay','D:/网页端研报目录',
+    'D:/网页端研报目录',
 )))
 PRIVATE_DIR = re.compile(r'(?i)^(?:qmt(?:$|[-_].*)|xtquant|userdata(?:_mini)?|国金证券.*|国金QMT.*|QuantResearchPipeline|credential[s]?)$')
 
