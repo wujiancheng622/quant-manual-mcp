@@ -1,6 +1,6 @@
 # 量化研报流水线人工 MCP
 
-本地六工具版。Windows 负责 SQLite、队列登记和工作区准备，Codex CLI 在 WSL2 的隔离任务中执行。服务采用官方 MCP Python SDK 的 stdio 传输。 [官方 MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+本地六工具版。Windows 负责人工任务登记和工作区准备。研报成绩、历史台账与证据从 WSL2 只读获取，Codex CLI 在 WSL2 的隔离任务中执行。服务采用官方 MCP Python SDK 的 stdio 传输。 [官方 MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 
 ## 接入
 
@@ -33,16 +33,19 @@
 | --- | --- |
 | `D:/CodexTasks/quant-manual-mcp/strategy_research_pipeline/manual_mcp` | Windows 上的 MCP 源码，由 Commander 导入，也可通过 stdio 启动。 |
 | `D:/CodexTasks/quant-manual-mcp/.venv-manual-mcp/Scripts/python.exe` | Windows MCP 专用解释器。 |
-| `D:/src/new_policy_test` | `MANUAL_MCP_PROJECT_ROOT` 的默认值。正式台账为 `strategy_catalog/strategies.sqlite3`，正式队列和证据在 `strategy_research_pipeline/runtime/queue.sqlite3` 与同级 `jobs/`，MCP 只读访问。 |
+| `D:/src/new_policy_test` | 默认项目标识、Commander 兼容入口和参考材料根目录。保留该目录供现有部署使用。 |
+| `/home/wjc/data/quant-report-research` | 历史只读快照。台账位于 `strategy_catalog/strategies.sqlite3`，队列和逐篇证据在 `strategy_research_pipeline/runtime/queue.sqlite3` 与同级 `jobs/`。 |
 | `D:/CodexTasks/quant-manual-mcp-data/runtime/manual_mcp_tasks.sqlite3` 和 `D:/CodexTasks/quant-manual-mcp-data/pilot_manual_runs/` | MCP 自己的任务数据库及沙盒工作、日志和回执。 |
 | `D:/src/etf`、`/home/wjc/src/quant-report-archive`、`D:/网页端研报目录` | 可按需读取的参考材料目录，与默认项目根一同受路径白名单和文件类型检查约束。 |
 | `/home/wjc/src/github/tushare-official-client/tushare_probe.py` 和 `D:/CodexTasks/FtShare/Invoke-FtShare.ps1` | Tushare 和 FtShare 的只读取数入口。 |
 | `/home/wjc/.local/bin/codex`、`/home/wjc/.local/share/codex-research-venv` 和 `/home/wjc/.codex/auth.json` | WSL 沙盒使用的 Codex CLI、Python 环境和本机授权文件。 |
 | `/mnt/d/CodexTasks/web-codex-test-deps` | 仅在沙盒请求运行 pytest 时挂载的只读测试依赖。 |
 
-WSL2 的正式流水线源码位于 `/home/wjc/src/quant-report-replay`。`lookup_candidate` 从 `/home/wjc/src/quant-report-archive/live/index.json` 读取按 SHA 合并的研报和独立版本。输入完整 SHA、标题、候选 ID 或批次编号即可查询。`other_runs` 列出同一研报的其他运行，批次分数放在 `recorded_v1`，正式 V1 仅在正式来源校验通过时列在 `v1`。使用 `catalog:` 前缀显式访问原 Windows 台账，例如 `catalog:红利`。归档不可用时会报错。定制项目根继续使用原有独立目录。
+WSL2 的正式流水线源码位于 `/home/wjc/src/quant-report-replay`。`lookup_candidate` 从 `/home/wjc/src/quant-report-archive/live/index.json` 读取按 SHA 合并的研报和独立版本。输入完整 SHA、标题、候选 ID 或批次编号即可查询。`other_runs` 列出同一研报的其他运行，批次分数放在 `recorded_v1`，正式 V1 仅在正式来源校验通过时列在 `v1`。使用 `catalog:红利` 等查询可显式访问 WSL2 的历史台账。定制项目根继续使用自己的本地目录。
 
-归档查阅可把 `/home/wjc/src/quant-report-archive/index.csv` 或具体版本的设计和结果文件传给 `target_paths` 或 `reference_paths`。旧的 D 盘成果库路径会映射到同一 WSL 目录。人工任务队列和按候选编号启动的复核仍沿用 Windows 任务库和原始证据。仅在 WSL 成果库登记的批次请通过设计文档或成果页的路径作为参考材料。
+历史快照仅供读取。安装时先核对每张表及逐篇证据，确保数据库已合并所有写入并停止更新。默认部署使用 SQLite 的 `mode=ro&immutable=1`，遇到非空预写日志或回滚日志时停止查询。快照不可用时会报错，不会静默改读另一套台账。此入口不负责同步 Windows 台账的后续改动，也不会改变正式流水线的写入位置。
+
+归档查阅可把 `/home/wjc/src/quant-report-archive/index.csv` 或具体版本的设计和结果文件传给 `target_paths` 或 `reference_paths`。旧的 D 盘成果库路径会映射到同一 WSL 目录。按候选编号启动复核时，服务从历史快照中定位原文及证据并校验指纹。历史数据库、收件箱和任意 UNC 目录均不开放为参考路径。仅在 WSL 成果库登记的批次请使用对应的设计文档或成果页。
 
 Tushare 点查由 Ubuntu 登录环境启动客户端项目的独立解释器，参数通过位置参数传入。安装与回执校验说明见 `/home/wjc/src/github/tushare-official-client/README.md`。
 

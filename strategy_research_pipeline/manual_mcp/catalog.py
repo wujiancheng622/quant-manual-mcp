@@ -1,4 +1,4 @@
-"""Read-only views of the existing strategy catalog and Windows queue."""
+"""Read-only views of the historical research catalog and queue."""
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import datetime,timezone
@@ -10,7 +10,7 @@ import re
 import sqlite3
 import unicodedata
 
-from .paths import CANDIDATE_ID,MAX_EVIDENCE_BYTES,SHA,ContractError,checked,contained,optional_file,read_json
+from .paths import CANDIDATE_ID,MAX_EVIDENCE_BYTES,SHA,ContractError,checked,contained,optional_file,read_json,snapshot_database
 
 
 DIAGNOSTIC_STATES = {'diagnostic','v1_diagnostic_fail'}
@@ -68,9 +68,24 @@ def object_file(path):
 
 @contextmanager
 def read_database(path):
-    """Keep SQLite live and WAL-aware. Never use SQLite's default writable open."""
-    path = checked(path)
-    with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=1)) as db:
+    """Read the fixed WSL snapshot immutably. Local project databases remain WAL-aware."""
+    frozen = snapshot_database(path)
+    path = checked(path, snapshot_read=frozen)
+    uri = path.as_uri()+'?mode=ro'
+    if frozen:
+        # SQLite on Windows requires an empty URI authority with a UNC filename.
+        # A non-empty journal would make immutable reads unsafe, so fail closed.
+        if not uri.startswith('file://wsl.localhost/'):
+            raise ContractError('source_unavailable','历史快照路径不符合固定部署')
+        for suffix in ('-wal','-journal'):
+            try:
+                meta = path.with_name(path.name+suffix).lstat()
+            except FileNotFoundError:
+                continue
+            if meta.st_size or getattr(meta,'st_file_attributes',0) & 0x400:
+                raise ContractError('source_unavailable','历史快照存在未合并日志，请先完成对账')
+        uri = 'file://' + uri[5:] + '&immutable=1'
+    with closing(sqlite3.connect(uri,uri=True,timeout=1)) as db:
         db.row_factory = sqlite3.Row
         db.execute('PRAGMA query_only = ON')
         yield db

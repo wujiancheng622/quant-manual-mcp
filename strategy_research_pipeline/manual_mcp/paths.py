@@ -17,6 +17,7 @@ DEFAULT_PROJECT = Path('D:/src/new_policy_test')
 MANUAL_STORAGE = Path('D:/CodexTasks/quant-manual-mcp-data')
 ARCHIVE_LINUX = '/home/wjc/src/quant-report-archive'
 ARCHIVE_WINDOWS = Path(r'\\wsl.localhost\Ubuntu-24.04\home\wjc\src\quant-report-archive')
+RESEARCH_WINDOWS = Path(r'\\wsl.localhost\Ubuntu-24.04\home\wjc\data\quant-report-research')
 REFERENCE_ROOTS = tuple(map(Path,(
     'D:/src/new_policy_test','D:/src/etf',ARCHIVE_WINDOWS,
     'D:/网页端研报目录',
@@ -61,8 +62,15 @@ class Settings:
         return self.project / 'strategy_research_pipeline'
 
     @property
+    def historical_root(self):
+        # Only the installed Windows deployment uses this frozen, SHA-verified snapshot.
+        if os.name == 'nt' and self.project == DEFAULT_PROJECT:
+            return RESEARCH_WINDOWS
+        return self.project
+
+    @property
     def runtime(self):
-        return self.pipeline / 'runtime'
+        return self.historical_root / 'strategy_research_pipeline' / 'runtime'
 
     @property
     def jobs(self):
@@ -70,7 +78,7 @@ class Settings:
 
     @property
     def catalog(self):
-        return self.project / 'strategy_catalog'
+        return self.historical_root / 'strategy_catalog'
 
     @property
     def task_storage(self):
@@ -105,11 +113,33 @@ def relative_path(value):
     return Path(*parts)
 
 
-def checked(path, *, exists=True, directory=False, writable_file=False, archive_read=False):
+def snapshot_database(path):
+    return os.name == 'nt' and path in (
+        RESEARCH_WINDOWS/'strategy_catalog/strategies.sqlite3',
+        RESEARCH_WINDOWS/'strategy_research_pipeline/runtime/queue.sqlite3',
+    )
+
+
+def snapshot_evidence(path):
+    if os.name != 'nt' or not path.is_relative_to(RESEARCH_WINDOWS):
+        return False
+    if path in (RESEARCH_WINDOWS/'strategy_catalog',
+                RESEARCH_WINDOWS/'strategy_catalog/workflow_batches/windows_research_latest.md'):
+        return True
+    jobs = RESEARCH_WINDOWS/'strategy_research_pipeline/runtime/jobs'
+    if not path.is_relative_to(jobs):
+        return False
+    parts = path.relative_to(jobs).parts
+    return not parts or (bool(SHA.fullmatch(parts[0])) and '..' not in parts)
+
+
+def checked(path, *, exists=True, directory=False, writable_file=False, archive_read=False, snapshot_read=False):
     """Reject symlinks, junctions, and reparse points even when resolving in-bound."""
     path = Path(os.path.abspath(path))
     if os.name == 'nt' and not re.fullmatch(r'[A-Za-z]:', path.drive):
-        if not (archive_read and exists and not writable_file and path.is_relative_to(ARCHIVE_WINDOWS)):
+        trusted = ((archive_read and path.is_relative_to(ARCHIVE_WINDOWS)) or
+                   (snapshot_read and (snapshot_database(path) or snapshot_evidence(path))))
+        if not (trusted and exists and not writable_file):
             raise ContractError('invalid_path', '只支持本机盘符路径')
     chain = [*reversed(path.parents), path]
     for item in chain:
@@ -133,8 +163,9 @@ def checked(path, *, exists=True, directory=False, writable_file=False, archive_
 
 
 def contained(root, name, *, exists=True, directory=False):
-    base = checked(root, exists=exists, directory=True)
-    path = checked(base / relative_path(name),exists=exists,directory=directory)
+    evidence = exists and snapshot_evidence(root)
+    base = checked(root, exists=exists, directory=True, snapshot_read=evidence)
+    path = checked(base / relative_path(name),exists=exists,directory=directory,snapshot_read=evidence)
     if not path.resolve().is_relative_to(base.resolve()):
         raise ContractError('invalid_path', '工件不在许可目录内')
     return path
@@ -149,7 +180,9 @@ def optional_file(root, name):
 
 def cannot_write_formal(path, settings):
     actual = Path(path).resolve()
-    protected = (settings.catalog.resolve(),settings.jobs.resolve(),(settings.runtime/'queue.sqlite3').resolve())
+    protected = (settings.catalog.resolve(),settings.jobs.resolve(),(settings.runtime/'queue.sqlite3').resolve(),
+                 (settings.project/'strategy_catalog').resolve(),(settings.pipeline/'runtime/jobs').resolve(),
+                 (settings.pipeline/'runtime/queue.sqlite3').resolve())
     if any(actual.is_relative_to(item) for item in protected):
         raise ContractError('protected_path','拒绝写入正式台账、队列或研究目录')
 
