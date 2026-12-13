@@ -13,6 +13,7 @@ TASK_ID = re.compile(r'(?:rev|exp)_\d{8}_[0-9a-f]{24}')
 MAX_EVIDENCE_BYTES = 96*1024**2
 SECRET_NAME = re.compile(r'(?:^|[_.-])auth(?:entication|orization)?(?:$|[_.-])|secret|credential|password|api[_-]?key|token|cookie', re.I)
 RESERVED = re.compile(r'(?i)^(con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)')
+DEFAULT_PROJECT = Path('D:/src/new_policy_test')
 ARCHIVE_LINUX = '/home/wjc/src/quant-report-archive'
 ARCHIVE_WINDOWS = Path(r'\\wsl.localhost\Ubuntu-24.04\home\wjc\src\quant-report-archive')
 REFERENCE_ROOTS = tuple(map(Path,(
@@ -38,7 +39,7 @@ class Settings:
 
     @classmethod
     def from_env(cls):
-        project = Path(os.environ.get('MANUAL_MCP_PROJECT_ROOT', 'D:/src/new_policy_test'))
+        project = Path(os.environ.get('MANUAL_MCP_PROJECT_ROOT', DEFAULT_PROJECT))
         if not project.is_absolute():
             raise ContractError('invalid_root', '研究根目录必须是绝对路径')
         timeout = int(os.environ.get('MANUAL_MCP_TIMEOUT_SECONDS', '1200'))
@@ -49,6 +50,10 @@ class Settings:
             raise ValueError('MANUAL_MCP_MAX_ACTIVE_TASKS 须在 1 至 10 之间')
         checked(project, directory=True)
         return cls(project, timeout, max_active_tasks=max_active)
+
+    @property
+    def archive_enabled(self):
+        return self.project == DEFAULT_PROJECT and ARCHIVE_WINDOWS in self.reference_roots
 
     @property
     def pipeline(self):

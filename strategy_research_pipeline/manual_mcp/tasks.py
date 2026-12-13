@@ -1,5 +1,6 @@
 """Durable queue and process liveness for the manual MCP service."""
 from base64 import b64encode
+from functools import cached_property
 from contextlib import closing,contextmanager
 from datetime import datetime,timezone
 import json
@@ -419,10 +420,20 @@ class ManualService:
     def __init__(self,settings,*,launcher=launch_worker):
         self.settings = settings
         self.catalog = Catalog(settings)
-        self.store = TaskStore(settings,init=True)
         self.launcher = launcher
+        if not settings.archive_enabled:
+            self.store = TaskStore(settings, init=True)
+
+    @cached_property
+    def store(self):
+        return TaskStore(self.settings, init=True)
 
     def lookup_candidate(self,query='',limit=10,status_filter='all'):
+        if self.settings.archive_enabled:
+            if isinstance(query,str) and query.startswith('catalog:'):
+                return self.catalog.lookup(query[8:].strip(),limit,status_filter)
+            from .archive_lookup import lookup
+            return lookup(self.settings,query,limit,status_filter)
         return self.catalog.lookup(query,limit,status_filter)
 
     def request_review(self,candidate_id=None,question=None,focus_paths=None,*,parent_task_id=None,target_paths=None,

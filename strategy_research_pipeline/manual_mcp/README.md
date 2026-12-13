@@ -4,11 +4,11 @@
 
 ## 接入
 
-交付目录为 `D:/CodexTasks/quant-manual-mcp/strategy_research_pipeline/manual_mcp`，独立解释器为 `D:/CodexTasks/quant-manual-mcp/.venv-manual-mcp/Scripts/python.exe`。这次未改动 QMT 的虚拟环境。使用 [mcp_config.snippet.json](mcp_config.snippet.json) 作为 Antigravity 配置片段。它限定暴露六个工具，默认连接本机正式台账和队列的只读视图。原全局配置留待用户确认后合并。
+交付目录为 `D:/CodexTasks/quant-manual-mcp/strategy_research_pipeline/manual_mcp`，独立解释器为 `D:/CodexTasks/quant-manual-mcp/.venv-manual-mcp/Scripts/python.exe`。这次未改动 QMT 的虚拟环境。使用 [mcp_config.snippet.json](mcp_config.snippet.json) 作为 Antigravity 配置片段。六个工具的日常研报查询默认使用 WSL 成果库。
 
 | 工具 | 参数与结果 |
 | --- | --- |
-| `lookup_candidate` | `query`、`limit=10`、可选 `status_filter`。按空格和常见标点分词，先取全词命中，若没有则按命中词数、字段相关度和更新时间排序。多版本返回 `ambiguous`。留空查询可查状态。`passed` 包含账本及送检清单指纹匹配、独审仍待核的 V1 PASS 候选。指纹不符时返回 `v1_receipt_unverified`，原队列值保存在 `recorded_v1` |
+| `lookup_candidate` | `query`、`limit=10`、可选 `status_filter`。按原文 SHA 合并版本，匹配多篇原文时返回 `ambiguous`。留空查询可查状态。`passed` 包含账本及送检清单指纹匹配、独审仍待核的 V1 PASS 候选。指纹不符时返回 `v1_receipt_unverified`，原队列值保存在 `recorded_v1` |
 | `request_review` | `question` 必填。可用精确候选、已结束父任务、白名单 `target_paths` 或点名数据源的覆盖问题确定核查对象。`focus_paths` 只能是该候选的相对工件路径 |
 | `request_sandbox_experiment` | `user_intent` 和完整 `study_brief` 必填。可选候选、已结束沙盒父任务和白名单 `reference_paths`，也可从零立项。支持按中文实验名找回新任务。每次新建独立目录，结果恒为 `sandbox` |
 | `list_tasks` | 按 `query`、`task_type`、`status` 及 `limit=10` 找回任务。倒序列出摘要，`active` 包括 queued 和 running，对列表中的进程做探活校正 |
@@ -40,9 +40,9 @@
 | `/home/wjc/.local/bin/codex`、`/home/wjc/.local/share/codex-research-venv` 和 `/home/wjc/.codex/auth.json` | WSL 沙盒使用的 Codex CLI、Python 环境和本机授权文件。 |
 | `/mnt/d/CodexTasks/web-codex-test-deps` | 仅在沙盒请求运行 pytest 时挂载的只读测试依赖。 |
 
-WSL2 的正式流水线源码位于 `/home/wjc/src/quant-report-replay`。当前 MCP 的候选查询仍读取上表的 Windows 台账和队列。
+WSL2 的正式流水线源码位于 `/home/wjc/src/quant-report-replay`。`lookup_candidate` 从 `/home/wjc/src/quant-report-archive/live/index.json` 读取按 SHA 合并的研报和独立版本。输入完整 SHA、标题、候选 ID 或批次编号即可查询。`other_runs` 列出同一研报的其他运行，批次分数放在 `recorded_v1`，正式 V1 仅在正式来源校验通过时列在 `v1`。使用 `catalog:` 前缀显式访问原 Windows 台账，例如 `catalog:红利`。归档不可用时会报错。定制项目根继续使用原有独立目录。
 
-归档查阅可把 `/home/wjc/src/quant-report-archive/index.csv` 或具体版本的设计和结果文件传给 `target_paths` 或 `reference_paths`。旧的 D 盘成果库路径会映射到同一 WSL 目录。此映射仅用于只读材料，候选查询仍按上表读取原台账。
+归档查阅可把 `/home/wjc/src/quant-report-archive/index.csv` 或具体版本的设计和结果文件传给 `target_paths` 或 `reference_paths`。旧的 D 盘成果库路径会映射到同一 WSL 目录。人工任务队列和按候选编号启动的复核仍沿用 Windows 任务库和原始证据。仅在 WSL 成果库登记的批次请通过设计文档或成果页的路径作为参考材料。
 
 Tushare 点查由 Ubuntu 登录环境启动客户端项目的独立解释器，参数通过位置参数传入。安装与回执校验说明见 `/home/wjc/src/github/tushare-official-client/README.md`。
 

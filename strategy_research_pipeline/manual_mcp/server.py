@@ -14,7 +14,7 @@ from .tasks import ManualService
 def build_server(settings):
     service = ManualService(settings)
     mcp = MCPServer('量化研报流水线｜手动核证',version='2.0.1',
-                    instructions='正式台账查询只读。发单返回任务号，随后用 get_task 续查。'
+                    instructions='默认只读 WSL 成果库，catalog: 前缀查询原台账。发单返回任务号，随后用 get_task 续查。'
                                  '沙盒结论均是隔离试验结果，不能充当正式 V1。')
     readonly = ToolAnnotations(read_only_hint=True,destructive_hint=False,idempotent_hint=True)
     submit = ToolAnnotations(read_only_hint=False,destructive_hint=False,idempotent_hint=False)
@@ -34,7 +34,7 @@ def build_server(settings):
                          limit:Annotated[int,Field(description='最多 50 项，默认 10')]=10,
                          status_filter:Annotated[str,Field(description='all / passed / v1_fail / pending / diagnostic')]='all'
                          )->dict[str,Any]:
-        """只读分词检索，也可留空 query 按状态浏览。多版本时列出候选。"""
+        """按 SHA、名称或批次编号查成果库。other_runs 列出同篇其他版本，批次成绩单独标示。使用 catalog: 前缀查原台账。"""
         return invoke(service.lookup_candidate,query,limit,status_filter)
 
     @mcp.tool(annotations=submit)
