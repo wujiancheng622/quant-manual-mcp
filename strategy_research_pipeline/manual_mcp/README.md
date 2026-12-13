@@ -33,7 +33,7 @@
 | --- | --- |
 | `D:/CodexTasks/quant-manual-mcp/strategy_research_pipeline/manual_mcp` | Windows 上的 MCP 源码，由 Commander 导入，也可通过 stdio 启动。 |
 | `D:/CodexTasks/quant-manual-mcp/.venv-manual-mcp/Scripts/python.exe` | Windows MCP 专用解释器。 |
-| `D:/src/new_policy_test` | 默认项目标识、Commander 兼容入口和参考材料根目录。保留该目录供现有部署使用。 |
+| `D:/src/new_policy_test` | 兼容旧客户端传入的项目标识，并可选作研究资料根。服务启动时会将旧标识映射到独立数据目录。Commander 旧查看器仍需要此处的任务目录联接。 |
 | `/home/wjc/data/quant-report-research` | 历史只读快照。台账位于 `strategy_catalog/strategies.sqlite3`，队列和逐篇证据在 `strategy_research_pipeline/runtime/queue.sqlite3` 与同级 `jobs/`。 |
 | `D:/CodexTasks/quant-manual-mcp-data/runtime/manual_mcp_tasks.sqlite3` 和 `D:/CodexTasks/quant-manual-mcp-data/pilot_manual_runs/` | MCP 自己的任务数据库及沙盒工作、日志和回执。 |
 | `D:/src/etf`、`/home/wjc/src/quant-report-archive`、`D:/网页端研报目录` | 可按需读取的参考材料目录，与默认项目根一同受路径白名单和文件类型检查约束。 |
@@ -49,7 +49,7 @@ WSL2 的正式流水线源码位于 `/home/wjc/src/quant-report-replay`。`looku
 
 Tushare 点查由 Ubuntu 登录环境启动客户端项目的独立解释器，参数通过位置参数传入。安装与回执校验说明见 `/home/wjc/src/github/tushare-official-client/README.md`。
 
-Windows 默认部署的人工任务库和每项任务的工作目录位于 `D:/CodexTasks/quant-manual-mcp-data`。服务、Commander 和独立 worker 均使用此位置。自定义研究根和测试工作区继续各自使用所在项目的任务库。迁移时保留任务号与历史回执，待库中没有活动任务时切换。
+Windows 默认项目根为 `D:/CodexTasks/quant-manual-mcp-data`，人工任务库和每项任务的工作目录都在这里。服务、Commander 和独立 worker 共用此位置。自定义研究根和测试工作区继续各自使用所在项目的任务库。迁移时保留任务号与历史回执，待库中没有活动任务时切换。
 
 ## 本机验证命令
 

@@ -11,6 +11,28 @@ pytestmark = pytest.mark.skipif(os.name != 'nt', reason='WSL host integration')
 SHA = 'a'*64
 
 
+def test_legacy_project_alias_needs_no_old_directory(tmp_path, monkeypatch):
+    data = tmp_path/'manual-data'
+    data.mkdir()
+    legacy = tmp_path/'retired-project'
+    monkeypatch.setattr(paths, 'DEFAULT_PROJECT', data)
+    monkeypatch.setattr(paths, 'MANUAL_STORAGE', data)
+    monkeypatch.setattr(paths, 'LEGACY_PROJECT', legacy)
+    monkeypatch.setattr(paths, 'RESEARCH_WINDOWS', tmp_path/'historical')
+    monkeypatch.setenv('MANUAL_MCP_PROJECT_ROOT', str(legacy))
+    cfg = paths.Settings.from_env()
+    assert not legacy.exists() and cfg.project == data
+    assert cfg.task_db == data/'runtime/manual_mcp_tasks.sqlite3'
+    assert cfg.archive_enabled and paths.Settings(legacy).task_db == cfg.task_db
+    for forbidden in ('strategy_catalog/strategies.sqlite3', 'strategy_research_pipeline/runtime/queue.sqlite3',
+                      'strategy_research_pipeline/runtime/jobs/any'):
+        with pytest.raises(paths.ContractError):
+            paths.cannot_write_formal(legacy/forbidden, cfg)
+    monkeypatch.delenv('MANUAL_MCP_PROJECT_ROOT')
+    assert paths.Settings.from_env() == cfg
+    assert not legacy.exists()
+
+
 def test_default_and_isolated_sources_stay_separate(tmp_path):
     cfg = paths.Settings(paths.DEFAULT_PROJECT)
     root = paths.RESEARCH_WINDOWS

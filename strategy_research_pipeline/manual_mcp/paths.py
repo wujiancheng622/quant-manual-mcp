@@ -13,8 +13,9 @@ TASK_ID = re.compile(r'(?:rev|exp)_\d{8}_[0-9a-f]{24}')
 MAX_EVIDENCE_BYTES = 96*1024**2
 SECRET_NAME = re.compile(r'(?:^|[_.-])auth(?:entication|orization)?(?:$|[_.-])|secret|credential|password|api[_-]?key|token|cookie', re.I)
 RESERVED = re.compile(r'(?i)^(con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)')
-DEFAULT_PROJECT = Path('D:/src/new_policy_test')
 MANUAL_STORAGE = Path('D:/CodexTasks/quant-manual-mcp-data')
+DEFAULT_PROJECT = MANUAL_STORAGE
+LEGACY_PROJECT = Path('D:/src/new_policy_test')
 ARCHIVE_LINUX = '/home/wjc/src/quant-report-archive'
 ARCHIVE_WINDOWS = Path(r'\\wsl.localhost\Ubuntu-24.04\home\wjc\src\quant-report-archive')
 RESEARCH_WINDOWS = Path(r'\\wsl.localhost\Ubuntu-24.04\home\wjc\data\quant-report-research')
@@ -42,6 +43,10 @@ class Settings:
     @classmethod
     def from_env(cls):
         project = Path(os.environ.get('MANUAL_MCP_PROJECT_ROOT', DEFAULT_PROJECT))
+        # Older Commander and stdio configurations still pass the original root.
+        # Translate the identifier before probing any filesystem paths.
+        if os.name == 'nt' and project == LEGACY_PROJECT:
+            project = DEFAULT_PROJECT
         if not project.is_absolute():
             raise ContractError('invalid_root', '研究根目录必须是绝对路径')
         timeout = int(os.environ.get('MANUAL_MCP_TIMEOUT_SECONDS', '1200'))
@@ -54,8 +59,12 @@ class Settings:
         return cls(project, timeout, max_active_tasks=max_active)
 
     @property
+    def deployed(self):
+        return self.project == DEFAULT_PROJECT or (os.name == 'nt' and self.project == LEGACY_PROJECT)
+
+    @property
     def archive_enabled(self):
-        return self.project == DEFAULT_PROJECT and ARCHIVE_WINDOWS in self.reference_roots
+        return self.deployed and ARCHIVE_WINDOWS in self.reference_roots
 
     @property
     def pipeline(self):
@@ -64,7 +73,7 @@ class Settings:
     @property
     def historical_root(self):
         # Only the installed Windows deployment uses this frozen, SHA-verified snapshot.
-        if os.name == 'nt' and self.project == DEFAULT_PROJECT:
+        if os.name == 'nt' and self.deployed:
             return RESEARCH_WINDOWS
         return self.project
 
@@ -84,7 +93,7 @@ class Settings:
     def task_storage(self):
         # The stdio server, Commander and detached worker all construct Settings.
         # Keep the default deployment independent of the formal research runtime.
-        if os.name == 'nt' and self.project == DEFAULT_PROJECT:
+        if os.name == 'nt' and self.deployed:
             return MANUAL_STORAGE
         return self.pipeline
 
@@ -180,9 +189,10 @@ def optional_file(root, name):
 
 def cannot_write_formal(path, settings):
     actual = Path(path).resolve()
+    project = LEGACY_PROJECT if settings.deployed and os.name == 'nt' else settings.project
+    runtime = project/'strategy_research_pipeline/runtime'
     protected = (settings.catalog.resolve(),settings.jobs.resolve(),(settings.runtime/'queue.sqlite3').resolve(),
-                 (settings.project/'strategy_catalog').resolve(),(settings.pipeline/'runtime/jobs').resolve(),
-                 (settings.pipeline/'runtime/queue.sqlite3').resolve())
+                 (project/'strategy_catalog').resolve(),(runtime/'jobs').resolve(),(runtime/'queue.sqlite3').resolve())
     if any(actual.is_relative_to(item) for item in protected):
         raise ContractError('protected_path','拒绝写入正式台账、队列或研究目录')
 
