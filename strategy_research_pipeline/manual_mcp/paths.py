@@ -14,6 +14,7 @@ MAX_EVIDENCE_BYTES = 96*1024**2
 SECRET_NAME = re.compile(r'(?:^|[_.-])auth(?:entication|orization)?(?:$|[_.-])|secret|credential|password|api[_-]?key|token|cookie', re.I)
 RESERVED = re.compile(r'(?i)^(con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)')
 DEFAULT_PROJECT = Path('D:/src/new_policy_test')
+MANUAL_STORAGE = Path('D:/CodexTasks/quant-manual-mcp-data')
 ARCHIVE_LINUX = '/home/wjc/src/quant-report-archive'
 ARCHIVE_WINDOWS = Path(r'\\wsl.localhost\Ubuntu-24.04\home\wjc\src\quant-report-archive')
 REFERENCE_ROOTS = tuple(map(Path,(
@@ -72,12 +73,20 @@ class Settings:
         return self.project / 'strategy_catalog'
 
     @property
+    def task_storage(self):
+        # The stdio server, Commander and detached worker all construct Settings.
+        # Keep the default deployment independent of the formal research runtime.
+        if os.name == 'nt' and self.project == DEFAULT_PROJECT:
+            return MANUAL_STORAGE
+        return self.pipeline
+
+    @property
     def task_root(self):
-        return self.pipeline / 'pilot_manual_runs'
+        return self.task_storage / 'pilot_manual_runs'
 
     @property
     def task_db(self):
-        return self.runtime / 'manual_mcp_tasks.sqlite3'
+        return self.task_storage / 'runtime' / 'manual_mcp_tasks.sqlite3'
 
     def task_dir(self, task_id, *, exists=True):
         if not isinstance(task_id, str) or not TASK_ID.fullmatch(task_id):

@@ -152,7 +152,7 @@ class TaskStore:
     def __init__(self,settings,*,init=False):
         self.settings = settings
         if init:
-            for path in (settings.runtime,settings.task_root):
+            for path in (settings.task_db.parent, settings.task_root):
                 checked(path,exists=False,directory=True)
                 cannot_write_formal(path,settings)
                 path.mkdir(parents=True,exist_ok=True)
